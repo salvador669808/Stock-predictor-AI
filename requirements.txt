@@ -1,7 +1,0 @@
-streamlit
-yfinance
-scikit-learn
-plotly
-pandas
-numpy
-anthropic
