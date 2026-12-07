@@ -1,9 +1,11 @@
 """
-StockHawk: a beginner-friendly stock explorer.
+StockHawk: a beginner-friendly stock explorer (vibrant edition).
 (Educational only. Not financial advice.)
 
 Install:  python -m pip install streamlit yfinance scikit-learn plotly pandas numpy
 Run:      python -m streamlit run stock_app.py
+
+Tip: all colors live in the PALETTE block below, so you can re-theme the app by editing a few lines.
 """
 
 import numpy as np
@@ -15,72 +17,116 @@ from sklearn.ensemble import GradientBoostingClassifier
 
 APP_NAME = "StockHawk"
 
-# ------------------------------------------------------------------ look & feel
-INK = "#1B2733"
-MUTED = "#5B6B7A"
-LINE = "#DDE4EA"
-BG = "#F3F6F8"
-ACCENT = "#0F6B73"
-UP = "#1E7F5C"
-DOWN = "#C2412D"
-NEUTRAL = "#7A8794"
+# ------------------------------------------------------------------ PALETTE
+INK = "#1E1B4B"        # main text (deep indigo)
+MUTED = "#5B5B7B"      # secondary text
+LINE = "#E4E1F8"       # borders
+BG = "#F6F5FF"         # page background (soft lavender)
+INDIGO = "#4F46E5"
+VIOLET = "#7C3AED"
+PINK = "#DB2777"
+AMBER = "#F59E0B"      # the hawk's golden eye
+UP = "#059669"
+UP_TINT = "#ECFDF5"
+DOWN = "#E11D48"
+DOWN_TINT = "#FFF1F2"
+NEUTRAL = "#6B7280"
+NEUTRAL_TINT = "#F3F4F6"
+
+HEAD_FONT = "Sora"
+BODY_FONT = "DM Sans"
 
 st.set_page_config(page_title=APP_NAME, page_icon="🦅", layout="wide")
 
 st.markdown(
     f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap');
 
-html, body, [class*="css"], .stApp {{ font-family: 'Manrope', sans-serif; }}
+html, body, [class*="css"], .stApp {{ font-family: '{BODY_FONT}', sans-serif; }}
 .stApp {{ background: {BG}; color: {INK}; }}
 .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp p, .stApp label,
 .stApp li, .stApp [data-testid="stMarkdownContainer"] {{ color: {INK}; }}
+.stApp h1, .stApp h2, .stApp h3, .stApp h4 {{ font-family: '{HEAD_FONT}', sans-serif; }}
 .stApp [data-testid="stCaptionContainer"], .stApp small {{ color: {MUTED}; }}
 
 #MainMenu, footer, header [data-testid="stToolbar"] {{ visibility: hidden; }}
-.block-container {{ padding-top: 2rem; max-width: 1150px; }}
+.block-container {{ padding-top: 1.6rem; max-width: 1150px; }}
 
+/* sidebar */
 [data-testid="stSidebar"] {{ background: #FFFFFF; border-right: 1px solid {LINE}; }}
 [data-testid="stSidebar"] .block-container {{ padding-top: 2rem; }}
 [data-testid="stForm"] {{ border: none; padding: 0; }}
-
-[data-testid="stMetric"] {{
-    background: #FFFFFF; border: 1px solid {LINE}; border-radius: 10px;
-    padding: 14px 16px;
+.side-brand {{
+    font-family: '{HEAD_FONT}', sans-serif; font-weight: 800; font-size: 1.5rem; margin: 0;
+    background: linear-gradient(120deg, {INDIGO}, {PINK}); -webkit-background-clip: text;
+    background-clip: text; color: transparent;
 }}
-[data-testid="stMetricLabel"] p {{ color: {MUTED}; font-weight: 500; }}
-[data-testid="stMetricValue"] {{ font-weight: 700; color: {INK}; }}
 
+/* hero banner */
+.hero {{
+    background: linear-gradient(120deg, #4338CA 0%, {VIOLET} 55%, {PINK} 100%);
+    border-radius: 18px; padding: 26px 30px; margin-bottom: 18px;
+    box-shadow: 0 12px 30px rgba(79, 70, 229, 0.25);
+}}
+.hero-brand {{
+    font-family: '{HEAD_FONT}', sans-serif; font-size: 2.1rem; font-weight: 800;
+    color: #FFFFFF; margin: 0; letter-spacing: -0.5px;
+}}
+.hero-tag {{ color: #EDE9FE; margin: 6px 0 0 0; font-size: 1.05rem; }}
+
+/* ticker row */
+.tickerrow {{ display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px 0 2px 0; }}
+.ticker {{ font-family: '{HEAD_FONT}', sans-serif; font-size: 2.2rem; font-weight: 800; letter-spacing: -0.5px; }}
+.chip {{ display: inline-block; padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 0.95rem; }}
+
+/* metric cards */
+[data-testid="stMetric"] {{
+    background: #FFFFFF; border: 1px solid {LINE}; border-radius: 14px; padding: 16px 18px;
+    box-shadow: inset 0 4px 0 {VIOLET}, 0 6px 18px rgba(79, 70, 229, 0.07);
+}}
+[data-testid="stMetricLabel"] p {{ color: {MUTED}; font-weight: 600; }}
+[data-testid="stMetricValue"] {{ font-family: '{HEAD_FONT}', sans-serif; font-weight: 700; color: {INK}; }}
+
+/* buttons */
 .stButton > button[kind="primary"], [data-testid="stFormSubmitButton"] > button {{
-    background: {ACCENT}; color: #FFFFFF; border: none; border-radius: 8px;
-    font-weight: 600; padding: 0.55rem 1rem;
+    background: linear-gradient(120deg, {INDIGO}, {VIOLET}); color: #FFFFFF; border: none;
+    border-radius: 10px; font-weight: 700; padding: 0.6rem 1rem;
+    box-shadow: 0 6px 16px rgba(79, 70, 229, 0.3);
 }}
 .stButton > button[kind="primary"]:hover,
-[data-testid="stFormSubmitButton"] > button:hover {{ background: #0B545B; color: #FFFFFF; }}
+[data-testid="stFormSubmitButton"] > button:hover {{ filter: brightness(1.1); color: #FFFFFF; }}
 .stButton > button[kind="secondary"] {{
-    background: #FFFFFF; color: {INK}; border: 1px solid {LINE}; border-radius: 8px; font-weight: 600;
+    background: #FFFFFF; color: {INK}; border: 1px solid {LINE}; border-radius: 10px; font-weight: 600;
 }}
 .stButton > button:focus-visible, [data-testid="stFormSubmitButton"] > button:focus-visible {{
-    outline: 3px solid #8CC9CF; outline-offset: 2px;
+    outline: 3px solid #C4B5FD; outline-offset: 2px;
 }}
 
-.stTabs [data-baseweb="tab-list"] {{ gap: 8px; border-bottom: 1px solid {LINE}; }}
-.stTabs [data-baseweb="tab"] {{ font-weight: 600; padding: 10px 14px; }}
-[data-testid="stExpander"] {{ background: #FFFFFF; border: 1px solid {LINE}; border-radius: 10px; }}
+/* tabs */
+.stTabs [data-baseweb="tab-list"] {{ gap: 6px; border-bottom: 1px solid {LINE}; }}
+.stTabs [data-baseweb="tab"] {{ font-weight: 700; padding: 10px 14px; color: {MUTED}; }}
+.stTabs [aria-selected="true"] {{ color: {VIOLET}; }}
+.stTabs [data-baseweb="tab-highlight"] {{ background: linear-gradient(90deg, {INDIGO}, {PINK}); height: 3px; }}
 
+[data-testid="stExpander"] {{ background: #FFFFFF; border: 1px solid {LINE}; border-radius: 14px; }}
+
+/* cards */
 .panel {{
-    background: #FFFFFF; border: 1px solid {LINE}; border-radius: 10px;
-    padding: 20px 22px;
+    background: #FFFFFF; border: 1px solid {LINE}; border-radius: 16px; padding: 20px 22px;
+    box-shadow: 0 6px 18px rgba(79, 70, 229, 0.07);
 }}
 .tour {{
-    background: #FFFFFF; border: 1px solid {LINE}; border-left: 5px solid {ACCENT};
-    border-radius: 10px; padding: 16px 20px; margin-bottom: 8px;
+    background: #FFFFFF; border: 1px solid {LINE}; border-left: 6px solid {VIOLET};
+    border-radius: 14px; padding: 16px 20px; margin-bottom: 8px;
+    box-shadow: 0 6px 18px rgba(79, 70, 229, 0.07);
 }}
-.tour-title {{ font-size: 1.25rem; font-weight: 800; margin: 2px 0 4px 0; }}
-.verdict {{ font-size: 2rem; font-weight: 800; line-height: 1.15; margin: 0 0 6px 0; }}
+.tour-title {{ font-family: '{HEAD_FONT}', sans-serif; font-size: 1.25rem; font-weight: 800; margin: 2px 0 4px 0; color: {VIOLET}; }}
+.badge {{
+    display: inline-block; color: #FFFFFF; font-family: '{HEAD_FONT}', sans-serif; font-weight: 800;
+    font-size: 1.5rem; padding: 6px 18px; border-radius: 999px; margin: 0 0 10px 0;
+}}
 .subtle {{ color: {MUTED}; font-size: 0.95rem; }}
-.page-title {{ font-size: 2.1rem; font-weight: 800; margin: 0; letter-spacing: -0.5px; }}
 </style>
 """,
     unsafe_allow_html=True,
@@ -177,7 +223,7 @@ def style_fig(fig: go.Figure, height: int = 380) -> go.Figure:
     fig.update_layout(
         height=height,
         template="plotly_white",
-        font=dict(family="Manrope, sans-serif", color=INK),
+        font=dict(family=f"{BODY_FONT}, sans-serif", color=INK),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="#FFFFFF",
         margin=dict(l=10, r=10, t=10, b=10),
@@ -185,7 +231,7 @@ def style_fig(fig: go.Figure, height: int = 380) -> go.Figure:
         hovermode="x unified",
     )
     fig.update_xaxes(showgrid=False, linecolor=LINE)
-    fig.update_yaxes(gridcolor="#EEF2F5", zeroline=False)
+    fig.update_yaxes(gridcolor="#EEEBFB", zeroline=False)
     return fig
 
 
@@ -267,14 +313,10 @@ def analyze(t: str, p: str, h: int):
 PERIOD_LABELS = {"1y": "1 year", "5y": "5 years", "10y": "10 years"}
 
 with st.sidebar:
-    st.markdown(f"### 🦅 {APP_NAME}")
-    st.caption("Sharp eyes on the market. Learn how stocks move and how well predictions hold up.")
+    st.markdown(f'<p class="side-brand">🦅 {APP_NAME}</p>', unsafe_allow_html=True)
+    st.caption("Pick a stock, choose your settings, and let the hawk take a look.")
     with st.form("controls"):
-        ticker_in = st.text_input(
-            "Stock symbol",
-            "AAPL",
-            help=tip("Ticker symbol"),
-        )
+        ticker_in = st.text_input("Stock symbol", "AAPL", help=tip("Ticker symbol"))
         period_in = st.radio(
             "History to learn from",
             list(PERIOD_LABELS),
@@ -291,12 +333,7 @@ with st.sidebar:
             help=tip("Trading day") + " Choose how far ahead you want the estimate.",
         )
         threshold_in = st.slider(
-            "Signal strictness",
-            0.50,
-            0.70,
-            0.55,
-            0.01,
-            help=TERMS["Signal strictness"],
+            "Signal strictness", 0.50, 0.70, 0.55, 0.01, help=TERMS["Signal strictness"]
         )
         submitted = st.form_submit_button("Run analysis", type="primary", use_container_width=True)
     st.button("Replay the tour", on_click=tour_start, key="tour_replay", use_container_width=True)
@@ -304,6 +341,15 @@ with st.sidebar:
 if submitted or "params" not in st.session_state:
     st.session_state.params = (ticker_in.upper().strip(), period_in, horizon_in, threshold_in)
 ticker, period, horizon, threshold = st.session_state.params
+
+# ------------------------------------------------------------------ hero
+st.markdown(
+    f"""<div class="hero">
+    <div class="hero-brand">🦅 {APP_NAME}</div>
+    <div class="hero-tag">Sharp eyes on the market. Learn how stocks move, and how well predictions hold up.</div>
+    </div>""",
+    unsafe_allow_html=True,
+)
 
 # ------------------------------------------------------------------ guided tour
 step = st.session_state.tour
@@ -340,33 +386,44 @@ if result is None:
     st.stop()
 
 df, p_up = result["df"], result["p_up"]
-last_close = float(df["Close"].iloc[-1])
+close = df["Close"]
+last_close = float(close.iloc[-1])
+last_move = float(close.pct_change().iloc[-1])
 as_of = df.index[-1].strftime("%b %d, %Y")
 
-st.markdown(f'<p class="page-title">{ticker}</p>', unsafe_allow_html=True)
-st.caption(f"Last closing price ${last_close:,.2f} on {as_of}. Learning from {PERIOD_LABELS[period]} of daily prices.")
+move_color, move_tint, move_arrow = (UP, UP_TINT, "▲") if last_move >= 0 else (DOWN, DOWN_TINT, "▼")
+st.markdown(
+    f"""<div class="tickerrow">
+    <span class="ticker">{ticker}</span>
+    <span class="chip" style="background:#EDE9FE;color:#5B21B6">${last_close:,.2f}</span>
+    <span class="chip" style="background:{move_tint};color:{move_color}">{move_arrow} {last_move:+.2%} last trading day</span>
+    </div>
+    <div class="subtle">As of {as_of}. Learning from {PERIOD_LABELS[period]} of daily prices.</div>""",
+    unsafe_allow_html=True,
+)
+st.write("")
 
 if p_up >= threshold:
-    verdict, color = "Leans up", UP
+    verdict, color, tint, icon = "Leans up", UP, UP_TINT, "▲"
 elif p_up <= 1 - threshold:
-    verdict, color = "Leans down", DOWN
+    verdict, color, tint, icon = "Leans down", DOWN, DOWN_TINT, "▼"
 else:
-    verdict, color = "No clear lean", NEUTRAL
+    verdict, color, tint, icon = "No clear lean", NEUTRAL, NEUTRAL_TINT, "●"
 
 gauge = go.Figure(
     go.Indicator(
         mode="gauge+number",
         value=p_up * 100,
-        number=dict(suffix="%", font=dict(size=42, color=INK)),
+        number=dict(suffix="%", font=dict(size=44, color=INK, family=f"{HEAD_FONT}, sans-serif")),
         gauge=dict(
             axis=dict(range=[0, 100], tickwidth=1, tickcolor=LINE),
-            bar=dict(color=color, thickness=0.28),
+            bar=dict(color=color, thickness=0.3),
             bgcolor="white",
             borderwidth=0,
             steps=[
-                dict(range=[0, 100 * (1 - threshold)], color="#F6DDD8"),
-                dict(range=[100 * (1 - threshold), 100 * threshold], color="#E8EDF1"),
-                dict(range=[100 * threshold, 100], color="#D6EBE2"),
+                dict(range=[0, 100 * (1 - threshold)], color="#FFD9E0"),
+                dict(range=[100 * (1 - threshold), 100 * threshold], color="#ECEBFA"),
+                dict(range=[100 * threshold, 100], color="#C9F2E0"),
             ],
         ),
     )
@@ -375,7 +432,7 @@ gauge.update_layout(
     height=230,
     margin=dict(l=20, r=20, t=20, b=0),
     paper_bgcolor="rgba(0,0,0,0)",
-    font=dict(family="Manrope, sans-serif"),
+    font=dict(family=f"{BODY_FONT}, sans-serif"),
 )
 
 left, right = st.columns([1, 1.15], gap="large")
@@ -388,14 +445,15 @@ with left:
     st.markdown("</div>", unsafe_allow_html=True)
 with right:
     st.markdown(
-        f"""<div class="panel">
-        <p class="verdict" style="color:{color}">{verdict}</p>
-        <p class="subtle">StockHawk estimates a {p_up:.0%} chance that {ticker} closes higher
+        f"""<div class="panel" style="background:{tint}; border-left:6px solid {color};">
+        <span class="badge" style="background:{color}">{icon} {verdict}</span>
+        <p>StockHawk estimates a <b>{p_up:.0%}</b> chance that {ticker} closes higher
         {horizon} trading days from now. A result near 50% means the model sees no real edge.
         This is a probability, not a promise.</p></div>""",
         unsafe_allow_html=True,
     )
 
+st.write("")
 with st.expander("What does this mean?"):
     st.markdown(
         f"""
@@ -413,7 +471,6 @@ tab_price, tab_test, tab_why, tab_gloss, tab_how = st.tabs(
 
 # ---- Price history
 with tab_price:
-    close = df["Close"]
     daily = close.pct_change().dropna()
     m1, m2, m3, m4 = st.columns(4)
     m1.metric(
@@ -426,22 +483,22 @@ with tab_price:
     m4.metric("Typical daily swing", f"{daily.std():.1%}", help=tip("Volatility"))
 
     fig = go.Figure()
-    fig.add_trace(go.Scatter(x=close.index, y=close, name="Closing price", line=dict(color=ACCENT, width=2)))
+    fig.add_trace(go.Scatter(x=close.index, y=close, name="Closing price", line=dict(color=VIOLET, width=2.5)))
     fig.add_trace(
         go.Scatter(
             x=close.index,
             y=close.rolling(50).mean(),
             name="50-day average",
-            line=dict(color=NEUTRAL, width=1.5, dash="dot"),
+            line=dict(color=AMBER, width=2, dash="dot"),
         )
     )
     st.plotly_chart(style_fig(fig, 400), use_container_width=True)
 
     with st.expander("What does this mean?"):
         st.markdown(
-            f"""
-- The **solid line** is the stock's *closing price* each day.
-- The **dotted line** is the *50-day moving average*. When the price is above it, the stock has recently been doing better than usual. When it's below, worse.
+            """
+- The **purple line** is the stock's *closing price* each day.
+- The **gold dotted line** is the *50-day moving average*. When the price is above it, the stock has recently been doing better than usual. When it's below, worse.
 - **Typical daily swing** is the stock's *volatility*. It's about how much the price usually moves in a day. Bigger numbers mean a bumpier ride.
 """
         )
@@ -459,7 +516,7 @@ with tab_test:
         model_acc = float(((preds > 0.5).astype(float) == actual).mean())
         base_acc = float(actual.mean())
 
-        daily_ret = df["Close"].pct_change().reindex(preds.index)
+        daily_ret = close.pct_change().reindex(preds.index)
         position = (preds > threshold).astype(float).shift(1).fillna(0)
         strat = (1 + position * daily_ret).cumprod()
         buyhold = (1 + daily_ret).cumprod()
@@ -488,8 +545,8 @@ with tab_test:
             )
 
         fig = go.Figure()
-        fig.add_trace(go.Scatter(x=strat.index, y=strat, name="Model strategy", line=dict(color=ACCENT, width=2)))
-        fig.add_trace(go.Scatter(x=buyhold.index, y=buyhold, name="Buy and hold", line=dict(color=NEUTRAL, width=2)))
+        fig.add_trace(go.Scatter(x=strat.index, y=strat, name="Model strategy", line=dict(color=VIOLET, width=2.5)))
+        fig.add_trace(go.Scatter(x=buyhold.index, y=buyhold, name="Buy and hold", line=dict(color=AMBER, width=2.5)))
         fig.update_yaxes(title="Growth of $1")
         st.plotly_chart(style_fig(fig, 380), use_container_width=True)
         st.caption(
@@ -501,8 +558,8 @@ with tab_test:
                 """
 - **Model accuracy** is how often the up-or-down guess was right during the backtest.
 - **Always guessing up** is the *baseline*. If the model can't beat it, it isn't adding much.
-- **Model strategy vs. Buy and hold** compares following the model with simply owning the stock the whole time.
-  If the buy-and-hold line ends higher, the model didn't help.
+- **Model strategy vs. Buy and hold** compares following the model (purple) with simply owning the stock the whole time (gold).
+  If the gold line ends higher, the model didn't help.
 - A model that looks great in a backtest can still fail with real money. Treat strong results with healthy suspicion.
 """
             )
@@ -510,7 +567,14 @@ with tab_test:
 # ---- Drivers
 with tab_why:
     imp = result["importance"].rename(index=FRIENDLY).sort_values()
-    fig = go.Figure(go.Bar(x=imp.values, y=imp.index, orientation="h", marker_color=ACCENT))
+    fig = go.Figure(
+        go.Bar(
+            x=imp.values,
+            y=imp.index,
+            orientation="h",
+            marker=dict(color=imp.values, colorscale=[[0, "#DDD6FE"], [1, VIOLET]]),
+        )
+    )
     fig.update_layout(hovermode="closest")
     fig.update_xaxes(title="Relative influence on the estimate")
     st.plotly_chart(style_fig(fig, 420), use_container_width=True)
@@ -518,7 +582,7 @@ with tab_why:
     with st.expander("What does this mean?"):
         st.markdown(
             """
-These bars show which *clues* the model relied on most. A longer bar means more influence on the estimate.
+These bars show which *clues* the model relied on most. A longer, darker bar means more influence on the estimate.
 
 - **Changes** (like 5-day change) are how much the price has moved recently.
 - **Volatility** is how much the price jumps around.
