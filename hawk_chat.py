@@ -16,7 +16,7 @@ from typing import Callable, Iterator, Optional
 
 import anthropic
 
-MODEL = "claude-sonnet-5-5"
+MODEL = "claude-haiku-4-5-20251001"
 MAX_TOKENS = 1200
 MAX_HISTORY = 12        # past messages sent back to the AI each turn
 MAX_TOOL_ROUNDS = 4     # how many times the AI may stop to run analyses per question
